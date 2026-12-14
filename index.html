@@ -158,20 +158,32 @@
           </div>
           <form class="chat-form" id="chat-form">
             <label class="sr-only" for="chat-message">Ask Hriata a coding question</label>
-            <textarea id="chat-message" name="message" rows="2" maxlength="2000" placeholder="Ask a coding question…" required></textarea>
+            <textarea id="chat-message" name="message" rows="2" placeholder="Ask a coding question…" required></textarea>
+            <button class="mic-button" id="listen-mic" type="button" aria-label="Listen Mic" title="Listen Mic">
+              <span aria-hidden="true">🎙</span><span>Listen Mic</span>
+            </button>
             <button class="send-button" id="send-button" type="submit" aria-label="Send message"><span aria-hidden="true">↑</span></button>
           </form>
+          <p class="voice-status" id="voice-status" role="status" aria-live="polite"></p>
           <details class="code-context">
             <summary>Add code context (optional)</summary>
             <label class="sr-only" for="code-context">Paste code for the local demo to reference</label>
             <textarea id="code-context" name="code" rows="5" maxlength="4000" placeholder="Paste a short code snippet…"></textarea>
           </details>
           <div class="demo-footer">
-            <span>No sign-in, API key, or network connection needed.</span>
+            <span>Typed chat works offline. Speech recognition depends on your browser.</span>
             <button type="button" id="clear-chat" class="clear-chat">Clear chat</button>
           </div>
+          <div class="learning-tools">
+            <button type="button" id="show-learned" class="clear-chat" aria-controls="learned-panel" aria-expanded="false">Ka zir tawh</button>
+            <p class="storage-notice" id="storage-notice" role="status" aria-live="polite">Learned answers stay in this browser. Storage space depends on your device.</p>
+          </div>
+          <div class="learned-panel" id="learned-panel" hidden>
+            <p class="learned-title" id="learned-title">Things Hriata has learned</p>
+            <ol class="learned-list" id="learned-list" aria-labelledby="learned-title"></ol>
+          </div>
         </div>
-        <p class="privacy-note">This scripted demo is for trying the interface; it does not generate answers with an AI model.</p>
+        <p class="privacy-note">Teach a question and answer in any language. Matching normalizes text, but does not translate between languages. Saved answers stay in this browser (up to its storage limit). This demo uses built-in and saved replies, not a live AI model. Microphone recognition is provided by your browser and may need internet.</p>
       </section>
 
       <section class="closing" id="get-started" aria-labelledby="closing-title">

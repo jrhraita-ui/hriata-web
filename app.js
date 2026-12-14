@@ -5,10 +5,20 @@
   const conversation = document.querySelector("#conversation");
   const sendButton = document.querySelector("#send-button");
   const clearButton = document.querySelector("#clear-chat");
+  const listenMicButton = document.querySelector("#listen-mic");
+  const voiceStatus = document.querySelector("#voice-status");
+  const showLearnedButton = document.querySelector("#show-learned");
+  const learnedPanel = document.querySelector("#learned-panel");
+  const learnedList = document.querySelector("#learned-list");
+  const learnedTitle = document.querySelector("#learned-title");
+  const storageNotice = document.querySelector("#storage-notice");
 
-  if (!form || !input || !codeContext || !conversation || !sendButton || !clearButton) return;
+  if (!form || !input || !codeContext || !conversation || !sendButton || !clearButton
+    || !listenMicButton || !voiceStatus || !showLearnedButton || !learnedPanel || !learnedList
+    || !learnedTitle || !storageNotice) return;
 
   const welcomeMessage = "Hi! I can explain a coding idea, suggest a debugging checklist, or show a small example. What are you working on?";
+  const storageKey = "hriata.learnedAnswers.v1";
   const commonAnswers = [
     {
       pattern: /\b(?:what(?:'s|\s+is)\s+)?your\s+name\b|\bwho\s+are\s+you\b|\btell me your name\b|\bintroduce yourself\b/,
@@ -73,6 +83,8 @@
   ];
   let pendingReplyTimer = null;
   let typingMessage = null;
+  let teachingMode = false;
+  let speechRecognition = null;
 
   function addMessage(role, text, className = "") {
     const message = document.createElement("article");
@@ -88,20 +100,161 @@
     return message;
   }
 
+  function normalizeQuestion(value) {
+    return value
+      .normalize("NFC")
+      .toLocaleLowerCase()
+      .replace(/[^\p{L}\p{M}\p{N}\s]/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function setStorageError(error, action) {
+    console.error(`Hriata could not ${action} learned answers.`, error);
+    storageNotice.textContent = error?.name === "QuotaExceededError"
+      ? "This browser is out of storage space, so the answer could not be saved."
+      : "This browser could not access saved answers. Check its storage or privacy settings.";
+  }
+
+  function readLearnedAnswers() {
+    try {
+      const saved = window.localStorage.getItem(storageKey);
+      if (saved === null) return [];
+      const entries = JSON.parse(saved);
+      if (!Array.isArray(entries) || entries.some((entry) => (
+        !entry || typeof entry.question !== "string" || typeof entry.answer !== "string"
+      ))) {
+        throw new TypeError("Saved answers have an unexpected format.");
+      }
+      return entries;
+    } catch (error) {
+      setStorageError(error, "read");
+      return null;
+    }
+  }
+
+  function renderLearnedList(entries = readLearnedAnswers()) {
+    learnedList.replaceChildren();
+    if (entries === null) {
+      learnedTitle.textContent = "Saved answers are unavailable";
+      return;
+    }
+    learnedTitle.textContent = `Things Hriata has learned (${entries.length})`;
+    if (entries.length === 0) {
+      const empty = document.createElement("li");
+      empty.textContent = "Ka zir tawh pakhatmah a awm lo. Zirtir rawh!";
+      learnedList.append(empty);
+      return;
+    }
+
+    entries.forEach(({ question, answer }) => {
+      const item = document.createElement("li");
+      const questionText = document.createElement("strong");
+      questionText.textContent = question;
+      const answerText = document.createElement("p");
+      answerText.textContent = answer;
+      item.append(questionText, answerText);
+      learnedList.append(item);
+    });
+  }
+
+  function saveLearnedAnswer(question, answer) {
+    const cleanQuestion = question.trim();
+    const cleanAnswer = answer.trim();
+    if (!cleanQuestion || !cleanAnswer) {
+      return { ok: false, message: "Both the question and its answer need text." };
+    }
+
+    const entries = readLearnedAnswers();
+    if (entries === null) {
+      return { ok: false, message: storageNotice.textContent };
+    }
+
+    const key = normalizeQuestion(cleanQuestion);
+    const existingIndex = entries.findIndex((entry) => normalizeQuestion(entry.question) === key);
+    const nextEntries = entries.slice();
+    const record = { question: cleanQuestion, answer: cleanAnswer };
+    if (existingIndex === -1) nextEntries.push(record);
+    else nextEntries[existingIndex] = record;
+
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(nextEntries));
+      storageNotice.textContent = `Saved in this browser only (${nextEntries.length} learned ${nextEntries.length === 1 ? "answer" : "answers"}).`;
+      renderLearnedList(nextEntries);
+      return { ok: true, updated: existingIndex !== -1 };
+    } catch (error) {
+      setStorageError(error, "save");
+      return { ok: false, message: storageNotice.textContent };
+    }
+  }
+
+  function findLearnedAnswer(prompt) {
+    const key = normalizeQuestion(prompt);
+    if (!key) return null;
+    const entries = readLearnedAnswers();
+    if (entries === null) return null;
+    const exactAnswer = entries.find((entry) => normalizeQuestion(entry.question) === key)?.answer;
+    if (exactAnswer !== undefined) return exactAnswer;
+
+    const queryLength = Array.from(key).length;
+    if (queryLength > 120) return null;
+    let bestAnswer = null;
+    let bestDistance = Infinity;
+    let ambiguous = false;
+
+    entries.forEach((entry) => {
+      const candidate = normalizeQuestion(entry.question);
+      const candidateLength = Array.from(candidate).length;
+      const tolerance = Math.max(1, Math.floor(Math.max(queryLength, candidateLength) * 0.12));
+      if (candidateLength > 120 || Math.abs(queryLength - candidateLength) > tolerance) return;
+
+      const distance = editDistance(key, candidate);
+      if (distance > tolerance || distance > bestDistance) return;
+      if (distance === bestDistance) {
+        ambiguous = true;
+        return;
+      }
+      bestAnswer = entry.answer;
+      bestDistance = distance;
+      ambiguous = false;
+    });
+
+    return ambiguous ? null : bestAnswer;
+  }
+
+  function parseTeachingMessage(message) {
+    const labeled = /^\s*zawhna\s*:\s*([\s\S]*?)\s*\|\s*chhanna\s*:\s*([\s\S]+?)\s*$/i.exec(message);
+    const quick = /^\s*(?:zirtir|teach)\s*:\s*([\s\S]*?)\s*=\s*([\s\S]+?)\s*$/i.exec(message);
+    const match = labeled || quick;
+    if (!match) return null;
+    return { question: match[1].trim(), answer: match[2].trim() };
+  }
+
+  function isTeachTrigger(message) {
+    const normalized = normalizeQuestion(message);
+    return ["zirtir", "teach", "teach me", "lo zir rawh"].includes(normalized);
+  }
+
+  function isStopTeaching(message) {
+    return ["stop teaching", "cancel", "ngai lo"].includes(normalizeQuestion(message));
+  }
+
   function editDistance(left, right) {
-    let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
-    for (let row = 1; row <= left.length; row += 1) {
+    const leftCharacters = Array.from(left);
+    const rightCharacters = Array.from(right);
+    let previous = Array.from({ length: rightCharacters.length + 1 }, (_, index) => index);
+    for (let row = 1; row <= leftCharacters.length; row += 1) {
       const current = [row];
-      for (let column = 1; column <= right.length; column += 1) {
+      for (let column = 1; column <= rightCharacters.length; column += 1) {
         current[column] = Math.min(
           current[column - 1] + 1,
           previous[column] + 1,
-          previous[column - 1] + (left[row - 1] === right[column - 1] ? 0 : 1),
+          previous[column - 1] + (leftCharacters[row - 1] === rightCharacters[column - 1] ? 0 : 1),
         );
       }
       previous = current;
     }
-    return previous[right.length];
+    return previous[rightCharacters.length];
   }
 
   function findMizoAnswer(prompt) {
@@ -150,9 +303,33 @@
   function makeReply(prompt, code) {
     const text = `${prompt}\n${code}`.toLowerCase();
     const normalizedPrompt = prompt.toLowerCase().replace(/[’]/g, "'");
+    const teachingEntry = parseTeachingMessage(prompt);
+    if (teachingEntry) {
+      const saved = saveLearnedAnswer(teachingEntry.question, teachingEntry.answer);
+      if (!saved.ok) return saved.message;
+      teachingMode = false;
+      return saved.updated ? "Awle! Ka chhanna thar ka zir tawh." : "Awle! Ka zir tawh.";
+    }
+
+    if (isStopTeaching(prompt)) {
+      teachingMode = false;
+      return "Awle, zirtirna ka ti tawh lo.";
+    }
+
+    if (isTeachTrigger(prompt)) {
+      teachingMode = true;
+      return "Awle, min zirtir rawh! Eng zawhna nge? A chhanna eng nge?";
+    }
+
+    if (teachingMode) {
+      return "He format hmang rawh: Zawhna: [zawhna] | Chhanna: [chhanna], emaw Zirtir: zawhna = chhanna.";
+    }
+
+    const learnedAnswer = findLearnedAnswer(prompt);
     const mizoAnswer = findMizoAnswer(prompt);
     const commonAnswer = commonAnswers.find(({ pattern }) => pattern.test(normalizedPrompt));
 
+    if (learnedAnswer !== null) return learnedAnswer;
     if (mizoAnswer) return mizoAnswer;
     if (commonAnswer) return commonAnswer.answer;
 
@@ -191,7 +368,7 @@
       return `Thanks for sharing the snippet. ${explainCode(code)}\n\nFor a more specific suggestion, include what you expected to happen and what happened instead.`;
     }
 
-    return "This offline preview uses a small set of built-in examples. Try asking me to explain code, debug an error, add a CSS hover effect, or plan a responsive navigation menu.";
+    return "Ka hre lo, min zirtir rawh! 'Zirtir: zawhna = chhanna' tiin min zirtir rawh";
   }
 
   function submitPrompt(prompt) {
@@ -243,6 +420,71 @@
     });
   });
 
+  showLearnedButton.addEventListener("click", () => {
+    const shouldOpen = learnedPanel.hidden;
+    learnedPanel.hidden = !shouldOpen;
+    showLearnedButton.setAttribute("aria-expanded", String(shouldOpen));
+    if (shouldOpen) renderLearnedList();
+  });
+
+  window.addEventListener("storage", (event) => {
+    if (event.key === storageKey && !learnedPanel.hidden) renderLearnedList();
+  });
+
+  listenMicButton.addEventListener("click", () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      voiceStatus.textContent = "Voice input isn't supported in this browser. You can type or paste instead.";
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = navigator.language || "en-US";
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    speechRecognition = recognition;
+    listenMicButton.disabled = true;
+    listenMicButton.querySelector("span:last-child").textContent = "Listening…";
+    voiceStatus.textContent = `Listening in ${recognition.lang}. Speech recognition is provided by your browser and may need internet.`;
+
+    recognition.onresult = (event) => {
+      const transcript = Array.from(event.results)
+        .map((result) => result[0]?.transcript ?? "")
+        .join(" ")
+        .trim();
+      if (transcript) {
+        input.value = [input.value.trim(), transcript].filter(Boolean).join(" ");
+        input.focus();
+        voiceStatus.textContent = "Voice text added. Review it, then send when ready.";
+      }
+    };
+
+    recognition.onerror = (event) => {
+      const reason = event.error === "not-allowed"
+        ? "Microphone permission was denied."
+        : event.error === "network"
+          ? "The browser speech service needs a network connection."
+          : `Voice input stopped (${event.error}).`;
+      voiceStatus.textContent = `${reason} You can still type instead.`;
+    };
+
+    recognition.onend = () => {
+      if (speechRecognition !== recognition) return;
+      speechRecognition = null;
+      listenMicButton.disabled = false;
+      listenMicButton.querySelector("span:last-child").textContent = "Listen Mic";
+    };
+
+    try {
+      recognition.start();
+    } catch (error) {
+      speechRecognition = null;
+      listenMicButton.disabled = false;
+      listenMicButton.querySelector("span:last-child").textContent = "Listen Mic";
+      voiceStatus.textContent = `Voice input could not start: ${error.message}`;
+    }
+  });
+
   clearButton.addEventListener("click", () => {
     if (pendingReplyTimer !== null) window.clearTimeout(pendingReplyTimer);
     pendingReplyTimer = null;
@@ -250,6 +492,8 @@
     typingMessage = null;
     sendButton.disabled = false;
     input.disabled = false;
+    teachingMode = false;
+    if (speechRecognition) speechRecognition.abort();
     conversation.setAttribute("aria-busy", "false");
     conversation.replaceChildren();
     addMessage("assistant", welcomeMessage);

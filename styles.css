@@ -201,17 +201,31 @@ h2 { margin: 14px 0 0; font-size: clamp(36px, 4.5vw, 55px); line-height: 1.05; l
 .chat-form { margin: 0 20px; padding: 9px; border: 1px solid #44454f; border-radius: 9px; display: flex; align-items: flex-end; gap: 10px; background: #111217; }
 .chat-form:focus-within { border-color: var(--purple); }
 .chat-form textarea, .code-context textarea { width: 100%; resize: vertical; border: 0; background: transparent; color: var(--text); font: 13px/1.6 var(--sans); }
-.chat-form textarea { min-height: 48px; max-height: 180px; padding: 5px; }
+.chat-form textarea { min-width: 0; min-height: 48px; max-height: 180px; padding: 5px; flex: 1; }
 .chat-form textarea:focus-visible, .code-context textarea:focus-visible { outline: none; }
 .chat-form textarea::placeholder, .code-context textarea::placeholder { color: #777985; }
+.mic-button { min-height: 44px; padding: 0 10px; border: 1px solid #44454f; border-radius: 7px; display: inline-flex; align-items: center; gap: 6px; background: #20222a; color: #d3d1db; font: 10px var(--sans); white-space: nowrap; cursor: pointer; }
+.mic-button:hover { border-color: var(--purple); color: var(--text); }
+.mic-button:disabled { opacity: .7; cursor: wait; }
 .send-button { width: 44px; height: 44px; flex: 0 0 auto; border: 0; border-radius: 7px; background: var(--green); color: #101610; font-size: 21px; cursor: pointer; }
 .send-button:hover { background: #d3f8dc; }
 .send-button:disabled { opacity: .6; cursor: wait; }
+.voice-status { margin: 6px 20px 0; color: #a7e8b3; font-size: 10px; line-height: 1.5; }
+.voice-status:empty { display: none; }
 .code-context { margin: 12px 20px 0; color: #aaa9b5; font-size: 11px; }
 .code-context summary { width: fit-content; cursor: pointer; }
 .code-context textarea { display: block; min-height: 85px; margin-top: 10px; padding: 10px; border: 1px solid #373943; border-radius: 7px; background: #111217; font-family: var(--mono); font-size: 11px; }
 .demo-footer { padding: 17px 20px; margin-top: 10px; border-top: 1px solid #30313a; display: flex; align-items: center; justify-content: space-between; gap: 14px; color: #848591; font-size: 10px; }
 .clear-chat { padding: 7px 10px; border-radius: 6px; white-space: nowrap; }
+.learning-tools { padding: 13px 20px 16px; border-top: 1px solid #30313a; display: flex; align-items: center; gap: 12px; }
+.learning-tools .clear-chat { flex: 0 0 auto; }
+.storage-notice { margin: 0; color: #858591; font-size: 10px; line-height: 1.5; }
+.learned-panel { padding: 0 20px 18px; }
+.learned-title { margin: 0 0 10px; color: #d3d1db; font-size: 12px; font-weight: 600; }
+.learned-list { max-height: 300px; overflow-y: auto; margin: 0; padding: 0 0 0 22px; color: #c1bfca; }
+.learned-list li { padding: 9px 5px; border-top: 1px solid #30313a; font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; }
+.learned-list li strong { color: #e6e3ed; }
+.learned-list li p { margin: 4px 0 0; color: #9c9ba8; white-space: pre-wrap; }
 .privacy-note { margin: 13px 0 0; color: #858591; font-size: 10px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 
@@ -272,6 +286,11 @@ h2 { margin: 14px 0 0; font-size: clamp(36px, 4.5vw, 55px); line-height: 1.05; l
   .chat-form { margin: 0 13px; }
   .code-context { margin-right: 13px; margin-left: 13px; }
   .demo-footer { align-items: flex-start; padding: 14px 13px; font-size: 9px; }
+  .voice-status { margin-right: 13px; margin-left: 13px; }
+  .mic-button { padding: 0 7px; font-size: 9px; }
+  .learning-tools { align-items: flex-start; padding: 12px 13px 15px; gap: 9px; }
+  .storage-notice { font-size: 9px; }
+  .learned-panel { padding: 0 13px 15px; }
   .privacy-note { line-height: 1.6; }
   .site-footer { min-height: 95px; padding: 18px 22px; gap: 10px; flex-wrap: wrap; }
   .site-footer p { order: 1; width: 100%; }
