@@ -59,6 +59,18 @@
       answer: "The chat itself works offline: its sample replies run in your browser and don't need an API or network connection. The hosted page needs internet to load unless you've already saved or cached it.",
     },
   ];
+  const mizoAnswers = [
+    { name: "ruatmawia", answer: "Oo desaia a. Bialnu chu hma i." },
+    { name: "ramlawma", answer: "Aw Sahloha. Ramsa te thian tha ber." },
+    { name: "hriatpuia", answer: "Aw lukawlha." },
+    { name: "athaa", answer: "Aw thakelha. Packmoii x." },
+    { name: "hruaia", answer: "Aw manuta. Mo zirtei x kha anih chuan hria e." },
+    { name: "saka", answer: "Aw leisenzo ami saknoa." },
+    { name: "sawmtluanga", answer: "Dingpuii bialpa kha mo." },
+    { name: "ramngaiha", answer: "Sundara. Sawmtei pasal." },
+    { name: "malsawma", answer: "Aw phone chhe siam kha mo. Maltawwma." },
+    { name: "tunge", answer: "Hriata hi min develop tu ani a. Hmel tha teh asin." },
+  ];
   let pendingReplyTimer = null;
   let typingMessage = null;
 
@@ -74,6 +86,47 @@
     conversation.append(message);
     conversation.scrollTop = conversation.scrollHeight;
     return message;
+  }
+
+  function editDistance(left, right) {
+    let previous = Array.from({ length: right.length + 1 }, (_, index) => index);
+    for (let row = 1; row <= left.length; row += 1) {
+      const current = [row];
+      for (let column = 1; column <= right.length; column += 1) {
+        current[column] = Math.min(
+          current[column - 1] + 1,
+          previous[column] + 1,
+          previous[column - 1] + (left[row - 1] === right[column - 1] ? 0 : 1),
+        );
+      }
+      previous = current;
+    }
+    return previous[right.length];
+  }
+
+  function findMizoAnswer(prompt) {
+    const normalized = prompt
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const words = normalized.split(" ").filter(Boolean);
+    const isQuestion = /\b(?:who|what|do|does|did|know|heard|remember|hre|hria|hriat|ngai|em|siam|che|ask|tell|about)\b/.test(normalized);
+
+    for (const entry of mizoAnswers) {
+      const nameMatches = words.some((word) => {
+        const tolerance = Math.max(1, Math.floor(entry.name.length * 0.18));
+        return editDistance(word, entry.name) <= tolerance;
+      });
+      if (nameMatches && (isQuestion || words.length <= 3)) return entry.answer;
+    }
+
+    if (/\bwho made you\b|\btunge siam che\b/.test(normalized)) {
+      return mizoAnswers[mizoAnswers.length - 1].answer;
+    }
+    return null;
   }
 
   function explainCode(code) {
@@ -97,8 +150,10 @@
   function makeReply(prompt, code) {
     const text = `${prompt}\n${code}`.toLowerCase();
     const normalizedPrompt = prompt.toLowerCase().replace(/[’]/g, "'");
+    const mizoAnswer = findMizoAnswer(prompt);
     const commonAnswer = commonAnswers.find(({ pattern }) => pattern.test(normalizedPrompt));
 
+    if (mizoAnswer) return mizoAnswer;
     if (commonAnswer) return commonAnswer.answer;
 
     if (/\b(hi|hello|hey)\b/.test(normalizedPrompt)) {
