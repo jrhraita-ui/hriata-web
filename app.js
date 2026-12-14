@@ -1,0 +1,151 @@
+(() => {
+  const form = document.querySelector("#chat-form");
+  const input = document.querySelector("#chat-message");
+  const codeContext = document.querySelector("#code-context");
+  const conversation = document.querySelector("#conversation");
+  const sendButton = document.querySelector("#send-button");
+  const clearButton = document.querySelector("#clear-chat");
+
+  if (!form || !input || !codeContext || !conversation || !sendButton || !clearButton) return;
+
+  const welcomeMessage = "Hi! I can explain a coding idea, suggest a debugging checklist, or show a small example. What are you working on?";
+  let pendingReplyTimer = null;
+  let typingMessage = null;
+
+  function addMessage(role, text, className = "") {
+    const message = document.createElement("article");
+    message.className = `message ${role}-message ${className}`.trim();
+    const name = document.createElement("span");
+    name.className = "message-name";
+    name.textContent = role === "user" ? "You" : "Hriata";
+    const content = document.createElement("p");
+    content.textContent = text;
+    message.append(name, content);
+    conversation.append(message);
+    conversation.scrollTop = conversation.scrollHeight;
+    return message;
+  }
+
+  function explainCode(code) {
+    const lines = code.trim().split("\n").filter(Boolean).length;
+    const observations = [];
+    if (/\b(const|let|var)\b/.test(code)) observations.push("`const`, `let`, and `var` declare variables; `const` cannot be reassigned, while `let` can.");
+    if (/\bfunction\b|=>/.test(code)) observations.push("A function groups reusable instructions. The `=>` form is an arrow function.");
+    if (/\bif\s*\(/.test(code)) observations.push("The `if` statement runs its block only when its condition is true.");
+    if (/\b(for|while)\s*\(/.test(code)) observations.push("This loop repeats a block of instructions while its loop condition allows it.");
+    if (/\breturn\b/.test(code)) observations.push("The `return` statement sends a value back from the function.");
+    if (/<[A-Za-z][^>]*>/.test(code)) observations.push("The angle-bracket tags look like HTML or JSX; they describe elements in the page.");
+    if (/\{[^}]*:\s*[^}]*\}/.test(code) && /[.#][\w-]+\s*\{/.test(code)) observations.push("This looks like a CSS rule: the selector chooses elements, and the declarations set their styles.");
+
+    if (observations.length === 0) {
+      return `I see ${lines} non-empty line${lines === 1 ? "" : "s"}. Try tracing the values from top to bottom, then identify what each expression returns. This offline demo recognizes only a few common code patterns.`;
+    }
+
+    return `I see ${lines} non-empty line${lines === 1 ? "" : "s"}. Here are a few patterns I recognize:\n\n${observations.map((item) => `• ${item}`).join("\n")}\n\nThis offline demo gives simple hints, not a full code analysis.`;
+  }
+
+  function makeReply(prompt, code) {
+    const text = `${prompt}\n${code}`.toLowerCase();
+
+    if (/\b(hi|hello|hey)\b/.test(prompt.toLowerCase())) {
+      return "Hey! Pick one of the sample prompts, or ask about explaining code, debugging, CSS, or planning a feature.";
+    }
+
+    if (/\b(explain|what does|understand|walk me through)\b/.test(text)) {
+      return code.trim()
+        ? explainCode(code)
+        : "Paste a short snippet using “Add code context” and ask again. I can point out a few common patterns like variables, functions, conditions, and loops.";
+    }
+
+    if (/\b(debug|bug|error|broken|doesn't work|not working)\b/.test(text)) {
+      const hints = [];
+      if (/\bundefined\b|\bnull\b/.test(text)) hints.push("Check whether the value exists before reading a property from it.");
+      if (/\.map\s*\(/.test(text)) hints.push("Confirm the value before `.map()` is an array, not `undefined`.");
+      if (/\basync\b|\bawait\b/.test(text)) hints.push("Make sure the async call is awaited and that rejected errors are handled.");
+      if (hints.length === 0) hints.push("Read the first error message, check its line number, and inspect the values used on that line.");
+      return `Let's narrow it down:\n\n1. Reproduce the issue and copy the exact error.\n2. Check the named line and the values passed into it.\n3. Compare with the last change that worked.\n\n${hints.join("\n")}\n\nPaste the code and error in the context box for a few pattern-based hints.`;
+    }
+
+    if (/\b(animation|hover|motion|transition|button)\b/.test(text)) {
+      return "A small CSS transition is a good starting point:\n\n.button {\n  transition: transform 180ms ease, background-color 180ms ease;\n}\n\n.button:hover {\n  transform: translateY(-2px);\n}\n\nKeep the movement subtle, and respect reduced-motion preferences for larger animations.";
+    }
+
+    if (/\b(responsive|navigation|nav menu|mobile menu)\b/.test(text)) {
+      return "A simple responsive plan:\n\n1. Build the links as a semantic `<nav>`.\n2. Lay them out with flexbox on wider screens.\n3. Add a media query to stack or collapse them on small screens.\n4. Check keyboard focus and test at a narrow viewport.\n\nFor example:\n\n@media (max-width: 600px) {\n  .nav-links { flex-direction: column; }\n}";
+    }
+
+    if (/\b(plan|steps|feature|build|create)\b/.test(text)) {
+      return "Try breaking the feature into small steps:\n\n1. Describe the smallest useful outcome.\n2. List the inputs, states, and edge cases.\n3. Build the simplest working version.\n4. Test one normal case and one failure case.\n5. Improve the details after it works.\n\nTell me the language or framework and I can show a relevant example.";
+    }
+
+    if (code.trim()) {
+      return `Thanks for sharing the snippet. ${explainCode(code)}\n\nFor a more specific suggestion, include what you expected to happen and what happened instead.`;
+    }
+
+    return "This offline preview uses a small set of built-in examples. Try asking me to explain code, debug an error, add a CSS hover effect, or plan a responsive navigation menu.";
+  }
+
+  function submitPrompt(prompt) {
+    const message = prompt.trim();
+    if (!message || sendButton.disabled) return;
+    const code = codeContext.value.trim();
+    addMessage("user", message);
+    input.value = "";
+    sendButton.disabled = true;
+    input.disabled = true;
+    conversation.setAttribute("aria-busy", "true");
+    typingMessage = document.createElement("p");
+    typingMessage.className = "message typing-message";
+    typingMessage.textContent = "Hriata is putting together a sample reply…";
+    conversation.append(typingMessage);
+    conversation.scrollTop = conversation.scrollHeight;
+
+    pendingReplyTimer = window.setTimeout(() => {
+      typingMessage?.remove();
+      typingMessage = null;
+      pendingReplyTimer = null;
+      addMessage("assistant", makeReply(message, code));
+      sendButton.disabled = false;
+      input.disabled = false;
+      conversation.setAttribute("aria-busy", "false");
+      input.focus();
+    }, 350);
+  }
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    submitPrompt(input.value);
+  });
+
+  input.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      form.requestSubmit();
+    }
+  });
+
+  document.querySelectorAll("[data-prompt]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const prompt = button.getAttribute("data-prompt");
+      if (!prompt) return;
+      const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+      document.querySelector("#copilot-demo").scrollIntoView({ behavior, block: "start" });
+      submitPrompt(prompt);
+    });
+  });
+
+  clearButton.addEventListener("click", () => {
+    if (pendingReplyTimer !== null) window.clearTimeout(pendingReplyTimer);
+    pendingReplyTimer = null;
+    typingMessage?.remove();
+    typingMessage = null;
+    sendButton.disabled = false;
+    input.disabled = false;
+    conversation.setAttribute("aria-busy", "false");
+    conversation.replaceChildren();
+    addMessage("assistant", welcomeMessage);
+    input.value = "";
+    codeContext.value = "";
+    input.focus();
+  });
+})();
