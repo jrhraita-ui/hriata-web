@@ -9,6 +9,56 @@
   if (!form || !input || !codeContext || !conversation || !sendButton || !clearButton) return;
 
   const welcomeMessage = "Hi! I can explain a coding idea, suggest a debugging checklist, or show a small example. What are you working on?";
+  const commonAnswers = [
+    {
+      pattern: /\b(?:what(?:'s|\s+is)\s+)?your\s+name\b|\bwho\s+are\s+you\b|\btell me your name\b|\bintroduce yourself\b/,
+      answer: "My name is Hriata AI, I am Hriata's coding copilot.",
+    },
+    {
+      pattern: /\bwho\s+is\s+hriata\b|\bwhat\s+is\s+hriata\b/,
+      answer: "Hriata is a builder from India who loves to code.",
+    },
+    {
+      pattern: /\bwhat can you do\b|\bhow can you help\b|\bwhat do you do\b/,
+      answer: "I can explain programming ideas, offer debugging checklists, and show small code examples. This offline demo uses built-in replies, so it isn't a live AI.",
+    },
+    {
+      pattern: /\bcan you write code\b|\bwrite me (?:some )?code\b/,
+      answer: "I can show small example snippets and explain them. This offline demo doesn't generate custom code like a full AI assistant.",
+    },
+    {
+      pattern: /\bhow do i start coding\b|\bhow can i learn to code\b|\bnew to programming\b/,
+      answer: "Pick one beginner-friendly language and a tiny project you care about. Build one small feature, run it, and change one thing at a time.",
+    },
+    {
+      pattern: /\bhow do i debug\b|\bhow can i debug\b|\bdebugging tips?\b|\bhelp me debug\b/,
+      answer: "Start with the exact error message, check the line it points to, and inspect the values used there. Reproduce the problem, then test one small change at a time. You can paste a short snippet in the code context box—just leave out secrets.",
+    },
+    {
+      pattern: /\bwhat is html\b|\bwhat does html stand for\b/,
+      answer: "HTML stands for HyperText Markup Language. It provides the structure and meaning of content on a web page, such as headings, links, and forms.",
+    },
+    {
+      pattern: /\bwhat is css\b|\bwhat does css stand for\b/,
+      answer: "CSS stands for Cascading Style Sheets. It controls how web pages look, including layout, colors, typography, and how they adapt to different screen sizes.",
+    },
+    {
+      pattern: /\bwhat is (?:javascript|js)\b|\bwhat does javascript do\b/,
+      answer: "JavaScript is a programming language commonly used to add interaction to websites. It can also run on servers and in other environments.",
+    },
+    {
+      pattern: /\bwhat is python\b|\bwhat is the python language\b/,
+      answer: "Python is a general-purpose programming language known for readable syntax. People use it for automation, web services, data work, and learning programming.",
+    },
+    {
+      pattern: /\b(?:is|are)\s+(?:(?:this|the)\s+)?(?:chat|demo|hriata|it)\s+free\b|\bis this free\b|\bdo i (?:need to )?pay\b|\bwhat does (?:this|the demo) cost\b/,
+      answer: "Yes. This demo is free to use, needs no sign-in or API key, and generates its sample replies in your browser.",
+    },
+    {
+      pattern: /\b(?:does|will|can)\s+(?:this|the chat|hriata)\s+work offline\b|\bno internet\b|\boffline\b/,
+      answer: "The chat itself works offline: its sample replies run in your browser and don't need an API or network connection. The hosted page needs internet to load unless you've already saved or cached it.",
+    },
+  ];
   let pendingReplyTimer = null;
   let typingMessage = null;
 
@@ -46,8 +96,12 @@
 
   function makeReply(prompt, code) {
     const text = `${prompt}\n${code}`.toLowerCase();
+    const normalizedPrompt = prompt.toLowerCase().replace(/[’]/g, "'");
+    const commonAnswer = commonAnswers.find(({ pattern }) => pattern.test(normalizedPrompt));
 
-    if (/\b(hi|hello|hey)\b/.test(prompt.toLowerCase())) {
+    if (commonAnswer) return commonAnswer.answer;
+
+    if (/\b(hi|hello|hey)\b/.test(normalizedPrompt)) {
       return "Hey! Pick one of the sample prompts, or ask about explaining code, debugging, CSS, or planning a feature.";
     }
 
