@@ -12,12 +12,21 @@
   const learnedList = document.querySelector("#learned-list");
   const learnedTitle = document.querySelector("#learned-title");
   const storageNotice = document.querySelector("#storage-notice");
+  const profileDialog = document.querySelector("#profile-dialog");
+  const profileForm = document.querySelector("#profile-form");
+  const visitorName = document.querySelector("#visitor-name");
+  const visitorGmail = document.querySelector("#visitor-gmail");
+  const skipGmailButton = document.querySelector("#skip-gmail");
+  const profileError = document.querySelector("#profile-error");
   if (!form || !input || !codeContext || !conversation || !sendButton || !clearButton
     || !listenMicButton || !voiceStatus || !showLearnedButton || !learnedPanel || !learnedList
-    || !learnedTitle || !storageNotice) return;
+    || !learnedTitle || !storageNotice || !profileDialog || !profileForm || !visitorName
+    || !visitorGmail || !skipGmailButton || !profileError) return;
 
   const welcomeMessage = "Hi! I can explain a coding idea, suggest a debugging checklist, or show a small example. What are you working on?";
   const storageKey = "hriata.learnedAnswers.v1";
+  const profileStorageKey = "hriata.visitorProfile.v1";
+  const guestSequenceKey = "hriata.guestSequence.v1";
   const counterStorageKey = "hriata.visitorCounts.v1";
   const countApiBase = "https://api.countapi.xyz";
   const questionCategories = [
@@ -111,6 +120,61 @@
     conversation.append(message);
     conversation.scrollTop = conversation.scrollHeight;
     return message;
+  }
+
+  function showProfileDialog() {
+    try {
+      const saved = window.localStorage.getItem(profileStorageKey);
+      if (saved) {
+        const profile = JSON.parse(saved);
+        if (typeof profile.name === "string" && profile.name.trim()) return;
+      }
+
+      const savedSequence = Number.parseInt(window.localStorage.getItem(guestSequenceKey) || "0", 10);
+      const nextGuestNumber = Number.isSafeInteger(savedSequence) && savedSequence >= 0 ? savedSequence + 1 : 1;
+      const guestName = `Guest ${nextGuestNumber}`;
+      visitorName.value = guestName;
+      visitorName.dataset.guestName = guestName;
+      if (typeof profileDialog.showModal === "function") profileDialog.showModal();
+      else profileDialog.setAttribute("open", "");
+      visitorName.focus();
+      visitorName.select();
+    } catch (error) {
+      console.error("Hriata could not read the local visitor profile.", error);
+      profileError.hidden = false;
+      profileError.textContent = "Local storage is unavailable. You can still chat, but this profile may not be saved.";
+      if (typeof profileDialog.showModal === "function") profileDialog.showModal();
+      else profileDialog.setAttribute("open", "");
+    }
+  }
+
+  function saveVisitorProfile(event) {
+    event.preventDefault();
+    const name = visitorName.value.trim();
+    const email = visitorGmail.value.trim();
+    if (!name) {
+      visitorName.setCustomValidity("Please enter a name.");
+      visitorName.reportValidity();
+      return;
+    }
+    visitorName.setCustomValidity("");
+
+    try {
+      window.localStorage.setItem(profileStorageKey, JSON.stringify({ name, email }));
+      if (name === visitorName.dataset.guestName) {
+        const guestNumber = Number.parseInt(name.replace(/^Guest\s+/i, ""), 10);
+        if (Number.isSafeInteger(guestNumber) && guestNumber > 0) {
+          window.localStorage.setItem(guestSequenceKey, String(guestNumber));
+        }
+      }
+      profileError.hidden = true;
+      if (typeof profileDialog.close === "function") profileDialog.close();
+      else profileDialog.removeAttribute("open");
+    } catch (error) {
+      console.error("Hriata could not save the local visitor profile.", error);
+      profileError.hidden = false;
+      profileError.textContent = "This browser could not save your profile. Check browser storage settings and try again.";
+    }
   }
 
   function normalizeQuestion(value) {
@@ -632,5 +696,12 @@
     input.focus();
   });
 
+  profileForm.addEventListener("submit", saveVisitorProfile);
+  skipGmailButton.addEventListener("click", () => {
+    visitorGmail.value = "";
+    profileForm.requestSubmit();
+  });
+
   void recordVisit();
+  showProfileDialog();
 })();

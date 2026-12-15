@@ -10,12 +10,30 @@
     <meta property="og:description" content="Mizo AI Chat - Lut la, chat rawh! Mi engzat nge lut tawh en rawh!">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://jrhraita-ui.github.io/hriata-web/">
-    <title>Hriata Web - Mizo AI Chat</title>
+    <title>Hriata Web</title>
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="styles.css">
     <script src="app.js" defer></script>
   </head>
   <body>
+    <dialog class="profile-dialog" id="profile-dialog" aria-labelledby="profile-title" aria-describedby="profile-description">
+      <form class="profile-form" id="profile-form">
+        <p class="eyebrow">WELCOME TO HRIATA WEB</p>
+        <h2 id="profile-title">Chat tan rawh</h2>
+        <p id="profile-description">I hming ziak rawh, hei tia ka lo hria ang che.</p>
+        <label for="visitor-name">I hming ziak rawh:</label>
+        <input id="visitor-name" name="name" type="text" maxlength="80" autocomplete="name" required>
+        <label for="visitor-gmail">I Gmail ziak rawh (duh lo chuan skip theih):</label>
+        <input id="visitor-gmail" name="email" type="email" maxlength="254" autocomplete="email" placeholder="name@gmail.com">
+        <p class="profile-privacy">Hriata offline chat-in a hman lo; hei hi i browser-ah chauh dah a ni.</p>
+        <p class="profile-error" id="profile-error" role="alert" hidden></p>
+        <div class="profile-actions">
+          <button type="button" class="clear-chat" id="skip-gmail">Skip Gmail</button>
+          <button type="submit" class="button button-primary">Chat tan rawh <span aria-hidden="true">→</span></button>
+        </div>
+      </form>
+    </dialog>
+
     <header class="site-header">
       <a class="brand" href="#hero-title" aria-label="Hriata home">
         <span class="brand-mark" aria-hidden="true">h</span>
@@ -202,5 +220,18 @@
       <p>Made for people who make things.</p>
       <span>© 2026 Hriata</span>
     </footer>
+    <!--Start of Tawk.to Script-->
+    <script type="text/javascript">
+    var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
+    (function(){
+    var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];
+    s1.async=true;
+    s1.src='https://embed.tawk.to/6b20aac9a17bc43c4d5a1aff/default';
+    s1.charset='UTF-8';
+    s1.setAttribute('crossorigin','*');
+    s0.parentNode.insertBefore(s1,s0);
+    })();
+    </script>
+    <!--End of Tawk.to Script-->
   </body>
 </html>
