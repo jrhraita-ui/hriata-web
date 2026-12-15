@@ -229,35 +229,6 @@ h2 { margin: 14px 0 0; font-size: clamp(36px, 4.5vw, 55px); line-height: 1.05; l
 .privacy-note { margin: 13px 0 0; color: #858591; font-size: 10px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
 
-.visitor-monitor { max-width: none; padding: 16px max(22px, calc((100% - 1120px) / 2)); margin: 0 auto; border-bottom: 1px solid #393144; background: linear-gradient(100deg, #211c2c, #17231e 55%, #1c1d27); display: flex; align-items: center; justify-content: space-between; gap: 7px 24px; flex-wrap: wrap; }
-.visitor-headline { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; }
-.visitor-total, .online-count { margin: 0; font-size: clamp(14px, 2vw, 18px); font-weight: 700; }
-.visitor-total { color: #e9dcff; }
-.visitor-total strong { color: var(--purple); font-variant-numeric: tabular-nums; }
-.visitor-divider { color: #686574; font-size: 16px; }
-.online-count { display: inline-flex; align-items: center; gap: 8px; color: var(--green); }
-.online-dot { width: 8px; height: 8px; border-radius: 50%; background: #8ee4a7; box-shadow: 0 0 10px #8ee4a766; }
-.visitor-today { margin: 0; color: #c1bfca; font-size: 11px; font-weight: 600; }
-.counter-note { width: 100%; margin: 0; color: #908d9b; font-size: 9px; line-height: 1.5; }
-.admin-dashboard { max-width: 1120px; padding: 24px; margin: 0 30px 28px; border: 1px solid #373943; border-radius: 12px; background: #17191f; }
-.admin-dashboard[hidden] { display: none; }
-.admin-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
-.admin-heading .eyebrow { margin-bottom: 5px; }
-.admin-heading h2 { margin: 0; font-size: 26px; letter-spacing: -1px; }
-.admin-actions { display: flex; gap: 8px; }
-.admin-status { margin: 12px 0 18px; color: #9999a6; font-size: 10px; line-height: 1.6; }
-.admin-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
-.admin-stat { min-height: 78px; padding: 14px; border: 1px solid #30313a; border-radius: 8px; background: #1d1f27; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
-.admin-stat span { color: #9999a6; font-size: 10px; }
-.admin-stat strong { color: var(--green); font-size: 20px; }
-.admin-dashboard h3 { margin: 23px 0 8px; font-size: 13px; }
-.admin-questions { margin: 0; padding: 0; list-style: none; }
-.admin-questions li { padding: 9px 2px; border-top: 1px solid #30313a; display: flex; justify-content: space-between; gap: 12px; color: #aaa9b5; font-size: 11px; }
-.admin-questions strong { color: #e6e3ed; font-variant-numeric: tabular-nums; }
-.footer-end { display: flex; align-items: center; gap: 14px; }
-.admin-eye { width: 28px; height: 28px; border: 1px solid #41424c; border-radius: 50%; background: transparent; color: #a3a4b2; cursor: pointer; }
-.admin-eye:hover, .admin-eye[aria-expanded="true"] { border-color: var(--purple); color: var(--purple); }
-
 .closing { overflow: hidden; position: relative; margin: 0 30px 80px; padding: 75px 25px; border: 1px solid #32303c; border-radius: 15px; background: radial-gradient(ellipse at 50% 110%, #3b2b58 0%, #211c2c 34%, #17181e 76%); text-align: center; }
 .closing .eyebrow { margin-bottom: 17px; }
 .closing h2 { margin: 0; font-size: clamp(40px, 5vw, 60px); }
@@ -321,17 +292,6 @@ h2 { margin: 14px 0 0; font-size: clamp(36px, 4.5vw, 55px); line-height: 1.05; l
   .storage-notice { font-size: 9px; }
   .learned-panel { padding: 0 13px 15px; }
   .privacy-note { line-height: 1.6; }
-  .visitor-monitor { padding: 15px 20px; align-items: flex-start; flex-direction: column; gap: 8px; }
-  .visitor-headline { gap: 7px 10px; }
-  .visitor-total, .online-count { font-size: 14px; }
-  .counter-note { max-width: 360px; }
-  .admin-dashboard { padding: 17px; margin: 0 15px 25px; }
-  .admin-heading { align-items: flex-start; }
-  .admin-heading h2 { font-size: 22px; }
-  .admin-actions { flex-direction: column; }
-  .admin-stats { grid-template-columns: 1fr; }
-  .admin-stat { min-height: 65px; }
-  .admin-stat strong { font-size: 18px; }
   .site-footer { min-height: 95px; padding: 18px 22px; gap: 10px; flex-wrap: wrap; }
   .site-footer p { order: 1; width: 100%; }
 }
