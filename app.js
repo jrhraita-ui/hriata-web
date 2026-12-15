@@ -124,12 +124,6 @@
 
   function showProfileDialog() {
     try {
-      const saved = window.localStorage.getItem(profileStorageKey);
-      if (saved) {
-        const profile = JSON.parse(saved);
-        if (typeof profile.name === "string" && profile.name.trim()) return;
-      }
-
       const savedSequence = Number.parseInt(window.localStorage.getItem(guestSequenceKey) || "0", 10);
       const nextGuestNumber = Number.isSafeInteger(savedSequence) && savedSequence >= 0 ? savedSequence + 1 : 1;
       const guestName = `Guest ${nextGuestNumber}`;
