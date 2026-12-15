@@ -3,17 +3,29 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta
-      name="description"
-      content="Hriata is an AI coding copilot designed to help developers think, build, and learn."
-    >
+    <meta name="description" content="Hriata Web - Mizo tawngin chat rawh. Ruatmawia, Saka, Hriata te chanchin zawt rawh. Mi engzat nge lut tawh en rawh!">
+    <meta name="keywords" content="Hriata Web, Mizo AI, Mizo Chat, Hriata">
     <meta name="theme-color" content="#101116">
-    <title>Hriata — Build with a little more clarity</title>
+    <meta property="og:title" content="HRIATA WEB">
+    <meta property="og:description" content="Mizo AI Chat - Lut la, chat rawh! Mi engzat nge lut tawh en rawh!">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://jrhraita-ui.github.io/hriata-web/">
+    <title>Hriata Web - Mizo AI Chat | Mi engzat nge lut tawh en rawh</title>
     <link rel="icon" href="data:,">
     <link rel="stylesheet" href="styles.css">
     <script src="app.js" defer></script>
   </head>
   <body>
+    <section class="visitor-monitor" aria-label="Anonymous visitor counts">
+      <div class="visitor-headline">
+        <p class="visitor-total"><span aria-hidden="true">👀</span> Mi <strong id="total-visitor-count">—</strong> an lut tawh</p>
+        <span class="visitor-divider" aria-hidden="true">|</span>
+        <p class="online-count"><span class="online-dot" aria-hidden="true"></span><span id="online-visitors">Tunah mi 1 an online</span></p>
+      </div>
+      <p class="visitor-today" id="today-visitors">Vawiin mi — an lut tawh</p>
+      <p class="counter-note" id="counter-note">CountAPI receives counter requests and may see your IP address as normal web traffic. Chat text and learned answers are never sent. If it is unavailable, counts fall back to this browser.</p>
+    </section>
+
     <header class="site-header">
       <a class="brand" href="#hero-title" aria-label="Hriata home">
         <span class="brand-mark" aria-hidden="true">h</span>
@@ -194,15 +206,6 @@
         <a class="button button-primary" href="#copilot-demo">Try the demo <span aria-hidden="true">↑</span></a>
       </section>
     </main>
-
-    <section class="visitor-monitor" aria-label="Anonymous visitor counts">
-      <div class="visitor-counts">
-        <p id="total-visitors">Mi — an lut tawh</p>
-        <p id="today-visitors">Vawiin mi — an lut tawh</p>
-      </div>
-      <p class="online-count"><span class="online-dot" aria-hidden="true"></span><span id="online-visitors">Tunah mi 1 an online</span></p>
-      <p class="counter-note" id="counter-note">CountAPI receives counter requests and may see your IP address as normal web traffic. Chat text and learned answers are never sent. If it is unavailable, counts fall back to this browser.</p>
-    </section>
 
     <section class="admin-dashboard" id="admin-dashboard" aria-labelledby="admin-title" aria-live="polite" hidden>
       <div class="admin-heading">

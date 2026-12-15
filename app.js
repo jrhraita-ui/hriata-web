@@ -12,7 +12,7 @@
   const learnedList = document.querySelector("#learned-list");
   const learnedTitle = document.querySelector("#learned-title");
   const storageNotice = document.querySelector("#storage-notice");
-  const totalVisitors = document.querySelector("#total-visitors");
+  const totalVisitors = document.querySelector("#total-visitor-count");
   const todayVisitors = document.querySelector("#today-visitors");
   const onlineVisitors = document.querySelector("#online-visitors");
   const counterNote = document.querySelector("#counter-note");
@@ -366,7 +366,7 @@
       : null;
     const total = failedTotal ? fallback?.total ?? 0 : totalResult.value;
     const today = failedToday ? fallback?.today ?? 0 : todayResult.value;
-    totalVisitors.textContent = `Mi ${total.toLocaleString()} an lut tawh`;
+    totalVisitors.textContent = total.toLocaleString();
     todayVisitors.textContent = `Vawiin mi ${today.toLocaleString()} an lut tawh`;
 
     if (failedTotal || failedToday) {
