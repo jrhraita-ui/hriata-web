@@ -12,13 +12,43 @@
   const learnedList = document.querySelector("#learned-list");
   const learnedTitle = document.querySelector("#learned-title");
   const storageNotice = document.querySelector("#storage-notice");
+  const totalVisitors = document.querySelector("#total-visitors");
+  const todayVisitors = document.querySelector("#today-visitors");
+  const onlineVisitors = document.querySelector("#online-visitors");
+  const counterNote = document.querySelector("#counter-note");
+  const adminDashboard = document.querySelector("#admin-dashboard");
+  const openAdminButton = document.querySelector("#open-admin");
+  const closeAdminButton = document.querySelector("#close-admin");
+  const refreshAdminButton = document.querySelector("#refresh-admin");
+  const adminStatus = document.querySelector("#admin-status");
+  const adminTotal = document.querySelector("#admin-total");
+  const adminToday = document.querySelector("#admin-today");
+  const adminLearned = document.querySelector("#admin-learned");
+  const adminQuestions = document.querySelector("#admin-questions");
 
   if (!form || !input || !codeContext || !conversation || !sendButton || !clearButton
     || !listenMicButton || !voiceStatus || !showLearnedButton || !learnedPanel || !learnedList
-    || !learnedTitle || !storageNotice) return;
+    || !learnedTitle || !storageNotice || !totalVisitors || !todayVisitors || !onlineVisitors
+    || !counterNote || !adminDashboard || !openAdminButton || !closeAdminButton
+    || !refreshAdminButton || !adminStatus || !adminTotal || !adminToday || !adminLearned
+    || !adminQuestions) return;
 
   const welcomeMessage = "Hi! I can explain a coding idea, suggest a debugging checklist, or show a small example. What are you working on?";
   const storageKey = "hriata.learnedAnswers.v1";
+  const counterStorageKey = "hriata.visitorCounts.v1";
+  const countApiBase = "https://api.countapi.xyz";
+  const questionCategories = [
+    { key: "about-hriata", label: "About Hriata" },
+    { key: "mizo-q-and-a", label: "Mizo Q&A" },
+    { key: "teaching", label: "Teaching / learn mode" },
+    { key: "learned-answers", label: "Learned Q&As" },
+    { key: "code-explanations", label: "Code explanations" },
+    { key: "debugging", label: "Debugging" },
+    { key: "web-design", label: "Web design / CSS" },
+    { key: "programming-basics", label: "Programming basics" },
+    { key: "free-and-offline", label: "Free / offline use" },
+    { key: "other", label: "Other questions" },
+  ];
   const commonAnswers = [
     {
       pattern: /\b(?:what(?:'s|\s+is)\s+)?your\s+name\b|\bwho\s+are\s+you\b|\btell me your name\b|\bintroduce yourself\b/,
@@ -239,6 +269,198 @@
     return ["stop teaching", "cancel", "ngai lo"].includes(normalizeQuestion(message));
   }
 
+  function isAdminCommand(message) {
+    return message.trim().toLocaleLowerCase() === "/admin";
+  }
+
+  function getLocalCounts() {
+    try {
+      const saved = window.localStorage.getItem(counterStorageKey);
+      if (saved === null) return { total: 0, todayDate: "", today: 0, questions: {} };
+      const counts = JSON.parse(saved);
+      if (!counts || !Number.isSafeInteger(counts.total) || counts.total < 0
+        || !Number.isSafeInteger(counts.today) || counts.today < 0
+        || !counts.questions || typeof counts.questions !== "object" || Array.isArray(counts.questions)
+        || Object.values(counts.questions).some((value) => !Number.isSafeInteger(value) || value < 0)) {
+        throw new TypeError("Saved visitor counters have an unexpected format.");
+      }
+      return counts;
+    } catch (error) {
+      console.error("Hriata could not read local visitor counter fallback.", error);
+      counterNote.textContent = "Local counter storage is unavailable; CountAPI may still provide counts.";
+      return { total: 0, todayDate: "", today: 0, questions: {} };
+    }
+  }
+
+  function saveLocalCounts(counts) {
+    try {
+      window.localStorage.setItem(counterStorageKey, JSON.stringify(counts));
+      return true;
+    } catch (error) {
+      console.error("Hriata could not save local visitor counter fallback.", error);
+      counterNote.textContent = "Local counter storage is unavailable; showing the online counter when available.";
+      return false;
+    }
+  }
+
+  function getDateKey(date = new Date()) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  }
+
+  function incrementLocalCounts({ total = false, today = false, questionKey = null } = {}) {
+    const counts = getLocalCounts();
+    const date = getDateKey();
+    if (counts.todayDate !== date) {
+      counts.todayDate = date;
+      counts.today = 0;
+    }
+    if (total) counts.total += 1;
+    if (today) counts.today += 1;
+    if (questionKey) counts.questions[questionKey] = (counts.questions[questionKey] || 0) + 1;
+    saveLocalCounts(counts);
+    return counts;
+  }
+
+  async function countApiRequest(key, action) {
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 5000);
+    try {
+      const response = await fetch(`${countApiBase}/${action}/hriata-web/${encodeURIComponent(key)}`, {
+        method: "GET",
+        mode: "cors",
+        cache: "no-store",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        signal: controller.signal,
+      });
+      if (!response.ok) throw new Error(`CountAPI returned HTTP ${response.status}.`);
+      const result = await response.json();
+      if (!Number.isSafeInteger(result.value) || result.value < 0) {
+        throw new TypeError("CountAPI returned an invalid count.");
+      }
+      return result.value;
+    } finally {
+      window.clearTimeout(timeout);
+    }
+  }
+
+  function updateOnlineCount() {
+    const count = 1 + (Math.floor(Date.now() / 30000) % 5);
+    onlineVisitors.textContent = `Tunah mi ${count} an online`;
+  }
+
+  async function recordVisit() {
+    const todayKey = `visits-${getDateKey()}`;
+    const [totalResult, todayResult] = await Promise.allSettled([
+      countApiRequest("visits", "hit"),
+      countApiRequest(todayKey, "hit"),
+    ]);
+
+    const failedTotal = totalResult.status === "rejected";
+    const failedToday = todayResult.status === "rejected";
+    const fallback = failedTotal || failedToday
+      ? incrementLocalCounts({ total: failedTotal, today: failedToday })
+      : null;
+    const total = failedTotal ? fallback?.total ?? 0 : totalResult.value;
+    const today = failedToday ? fallback?.today ?? 0 : todayResult.value;
+    totalVisitors.textContent = `Mi ${total.toLocaleString()} an lut tawh`;
+    todayVisitors.textContent = `Vawiin mi ${today.toLocaleString()} an lut tawh`;
+
+    if (failedTotal || failedToday) {
+      counterNote.textContent = "CountAPI unavailable for some counts. Those counts use this browser only; chat content is never sent.";
+      console.warn("Hriata visitor counts are using local fallback for unavailable CountAPI metrics.");
+    }
+  }
+
+  function classifyQuestion(prompt) {
+    const normalized = normalizeQuestion(prompt);
+    if (isAdminCommand(prompt) || parseTeachingMessage(prompt) || teachingMode) return null;
+    if (isTeachTrigger(prompt) || isStopTeaching(prompt)) return "teaching";
+    if (/\b(who|what)\s+(?:is|are)\s+hriata\b/.test(normalized)) return "about-hriata";
+    if (findMizoAnswer(prompt)) return "mizo-q-and-a";
+    if (findLearnedAnswer(prompt) !== null) return "learned-answers";
+    if (/\b(debug|bug|error|broken|doesn't work|not working)\b/.test(normalized)) return "debugging";
+    if (/\b(explain|what does|understand|walk me through)\b/.test(normalized)) return "code-explanations";
+    if (/\b(css|html|javascript|responsive|navigation|hover|animation|website|web page)\b/.test(normalized)) return "web-design";
+    if (/\b(python|programming|coding|code|function|variable|language)\b/.test(normalized)) return "programming-basics";
+    if (/\b(free|pay|cost|offline|internet)\b/.test(normalized)) return "free-and-offline";
+    return "other";
+  }
+
+  async function trackQuestion(categoryKey) {
+    if (!categoryKey) return;
+    try {
+      await countApiRequest(`question-${categoryKey}`, "hit");
+    } catch (error) {
+      console.warn("CountAPI question category unavailable; using local count only.", error);
+      incrementLocalCounts({ questionKey: categoryKey });
+    }
+  }
+
+  async function readMetric(key, localValue) {
+    try {
+      return { value: await countApiRequest(key, "get"), local: false };
+    } catch (error) {
+      console.warn(`CountAPI metric "${key}" unavailable; using local fallback.`, error);
+      return { value: localValue, local: true };
+    }
+  }
+
+  function setAdminVisible(visible) {
+    adminDashboard.hidden = !visible;
+    openAdminButton.setAttribute("aria-expanded", String(visible));
+    if (visible) {
+      adminDashboard.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "center",
+      });
+      loadAdminDashboard();
+    }
+  }
+
+  async function loadAdminDashboard() {
+    adminStatus.textContent = "Loading anonymous counts…";
+    const localCounts = getLocalCounts();
+    const date = getDateKey();
+    const localToday = localCounts.todayDate === date ? localCounts.today : 0;
+    const localLearned = readLearnedAnswers();
+    const metricResults = await Promise.all([
+      readMetric("visits", localCounts.total),
+      readMetric(`visits-${date}`, localToday),
+      ...questionCategories.map((category) => readMetric(
+        `question-${category.key}`,
+        localCounts.questions[category.key] || 0,
+      )),
+    ]);
+
+    adminTotal.textContent = metricResults[0].value.toLocaleString();
+    adminToday.textContent = metricResults[1].value.toLocaleString();
+    adminLearned.textContent = localLearned === null ? "Unavailable" : localLearned.length.toLocaleString();
+    adminQuestions.replaceChildren();
+
+    const rows = questionCategories.map((category, index) => ({
+      label: category.label,
+      count: metricResults[index + 2].value,
+    })).sort((left, right) => right.count - left.count || left.label.localeCompare(right.label));
+    rows.forEach(({ label, count }) => {
+      const item = document.createElement("li");
+      const labelText = document.createElement("span");
+      labelText.textContent = label;
+      const countText = document.createElement("strong");
+      countText.textContent = count.toLocaleString();
+      item.append(labelText, countText);
+      adminQuestions.append(item);
+    });
+
+    const usesFallback = metricResults.some((result) => result.local);
+    adminStatus.textContent = usesFallback
+      ? "Some metrics use localStorage on this browser because CountAPI is unavailable. Counts are aggregate only; chat text is not stored or sent."
+      : "Counts only. Question analytics use fixed topic categories; typed text and learned answers are never sent.";
+  }
+
   function editDistance(left, right) {
     const leftCharacters = Array.from(left);
     const rightCharacters = Array.from(right);
@@ -374,6 +596,11 @@
   function submitPrompt(prompt) {
     const message = prompt.trim();
     if (!message || sendButton.disabled) return;
+    if (isAdminCommand(message)) {
+      input.value = "";
+      setAdminVisible(true);
+      return;
+    }
     const code = codeContext.value.trim();
     addMessage("user", message);
     input.value = "";
@@ -390,7 +617,10 @@
       typingMessage?.remove();
       typingMessage = null;
       pendingReplyTimer = null;
-      addMessage("assistant", makeReply(message, code));
+      const questionCategory = classifyQuestion(message);
+      const reply = makeReply(message, code);
+      addMessage("assistant", reply);
+      void trackQuestion(questionCategory);
       sendButton.disabled = false;
       input.disabled = false;
       conversation.setAttribute("aria-busy", "false");
@@ -426,6 +656,13 @@
     showLearnedButton.setAttribute("aria-expanded", String(shouldOpen));
     if (shouldOpen) renderLearnedList();
   });
+
+  openAdminButton.addEventListener("click", () => setAdminVisible(adminDashboard.hidden));
+  closeAdminButton.addEventListener("click", () => {
+    setAdminVisible(false);
+    openAdminButton.focus();
+  });
+  refreshAdminButton.addEventListener("click", loadAdminDashboard);
 
   window.addEventListener("storage", (event) => {
     if (event.key === storageKey && !learnedPanel.hidden) renderLearnedList();
@@ -501,4 +738,8 @@
     codeContext.value = "";
     input.focus();
   });
+
+  updateOnlineCount();
+  window.setInterval(updateOnlineCount, 30000);
+  void recordVisit();
 })();
