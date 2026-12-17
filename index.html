@@ -168,6 +168,20 @@
     s0.parentNode.insertBefore(s1,s0);
     })();
     </script>
-    <!--End of Tawk.to Script-->
+    <button onclick="getLocation()">📍 Ka Location En</button>
+<p id="loc"></p>
+
+<script>
+function getLocation(){
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(function(pos){
+      document.getElementById("loc").innerText = 
+      "Lat: " + pos.coords.latitude + " , Lon: " + pos.coords.longitude;
+    });
+  } else {
+    document.getElementById("loc").innerText = "Location a theih lo";
+  }
+}
+</script>
   </body>
 </html>
