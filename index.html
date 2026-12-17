@@ -182,6 +182,24 @@ function getLocation(){
     document.getElementById("loc").innerText = "Location a theih lo";
   }
 }
+<button onclick="allowLocation()" style="background:yellow; color:black; padding:15px; border:none; border-radius:10px; font-size:16px; width:100%;">
+📍 Location - Chat with us
+</button>
+<p id="loc"></p>
+
+<script>
+function allowLocation(){
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(function(pos){
+      document.getElementById("loc").innerText = 
+      "I phal e! I awmna: " + pos.coords.latitude + " , " + pos.coords.longitude;
+      // Chat hawng nghal
+      if(window.Tawk_API) Tawk_API.maximize();
+    }, function(){
+      document.getElementById("loc").innerText = "I phal lo";
+    });
+  }
+}
 </script>
   </body>
 </html>
