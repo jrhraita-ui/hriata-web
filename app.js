@@ -699,3 +699,27 @@
   void recordVisit();
   showProfileDialog();
 })();
+document.getElementById('locBtn').addEventListener('click', function() {
+  let txt = document.getElementById('locText');
+  txt.innerText = "Permission dil mek... Allow rawh";
+
+  if (!navigator.geolocation) {
+    txt.innerText = "I phone hian location a support lo";
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(function(pos) {
+    let lat = pos.coords.latitude;
+    let lon = pos.coords.longitude;
+
+    txt.innerHTML = "I awmna exact: " + lat + ", " + lon;
+
+    // Map nena thlunzawm - Google Map
+    document.getElementById('mapBox').innerHTML =
+      '<iframe width="100%" height="300" style="border-radius:15px;border:0" src="https://maps.google.com/maps?q=' + lat + ',' + lon + '&z=16&output=embed"></iframe>' +
+      '<br><a href="https://www.google.com/maps?q=' + lat + ',' + lon + '" target="_blank" style="color:#90EE90;">Map ah hawng</a>';
+
+  }, function() {
+    txt.innerText = "I Block / Deny a nih chuan a lang lo ang. Allow rawh.";
+  });
+});
