@@ -168,54 +168,7 @@
     s0.parentNode.insertBefore(s1,s0);
     })();
     </script>
-    <button onclick="getLocation()">📍 Ka Location En</button>
-<p id="loc"></p>
-
-<script>
-function getLocation(){
-  if(navigator.geolocation){
-    navigator.geolocation.getCurrentPosition(function(pos){
-      document.getElementById("loc").innerText = 
-      "Lat: " + pos.coords.latitude + " , Lon: " + pos.coords.longitude;
-    });
-  } else {
-    document.getElementById("loc").innerText = "Location a theih lo";
-  }
-}
-<button onclick="allowLocation()" style="background:yellow; color:black; padding:15px; border:none; border-radius:10px; font-size:16px; width:100%;">
-📍 Location - Chat with us
-</button>
-<p id="loc"></p>
-<script>
-document.getElementById('locBtn').onclick = function() {
-  document.getElementById('locText').innerText = "Permission dil mek... Allow rawh";
-  navigator.geolocation.getCurrentPosition(function(pos) {
-    let lat = pos.coords.latitude;
-    let lon = pos.coords.longitude;
-    document.getElementById('locText').innerHTML = "I awmna exact: " + lat + ", " + lon;
-    document.getElementById('mapBox').innerHTML = '<iframe width="100%" height="300" style="border-radius:15px;border:0" src="https://maps.google.com/maps?q=' + lat + ',' + lon + '&z=16&output=embed"></iframe>';
-  }, function() {
-    document.getElementById('locText').innerText = "I Block a nih chuan a lang lo ang.";
-  });
-};
-
-function allowLocation(){
-  if(navigator.geolocation){
-    navigator.geolocation.getCurrentPosition(function(pos){
-      document.getElementById("loc").innerText = 
-      "I phal e! I awmna: " + pos.coords.latitude + " , " + pos.coords.longitude;
-      // Chat hawng nghal
-      if(window.Tawk_API) Tawk_API.maximize();
-    }, function(){
-      document.getElementById("loc").innerText = "I phal lo";
-    });
-  }
-}
-</script>
-
-<button id="locBtn" class="link-btn" onclick="showLoc()">
-<p id="locText" style="color:white;text-align:center"></p>
-<div id="mapBox" style="margin:10px;"></div>
+    
 
   </body>
 </html>
