@@ -168,7 +168,36 @@
     s0.parentNode.insertBefore(s1,s0);
     })();
     </script>
+<section style="text-align:center;padding:40px 20px;color:#eee">
+  <p>I location hi he website neitu hnenah thawn a ni ang.</p>
+  <button id="locBtn" style="padding:14px 24px;border:0;border-radius:12px;background:#a78bfa;font-size:16px">📍 Ka location share rawh</button>
+  <p id="locMsg"></p>
+</section>
 
+<script>
+const btn = document.getElementById('locBtn');
+const msg = document.getElementById('locMsg');
+
+btn.onclick = () => {
+  if (!navigator.geolocation) return msg.textContent = 'He browser hian a support lo.';
+  msg.textContent = 'Lak mek...';
+  navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+    try {
+      const res = await fetch('https://formspree.io/f/YOUR_ID', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          map: `https://maps.google.com/?q=${coords.latitude},${coords.longitude}`,
+          accuracy_meters: coords.accuracy
+        })
+      });
+      msg.textContent = res.ok ? 'Thawn a ni ta. Ka lawm e!' : 'Thawn a hlawhchham.';
+    } catch {
+      msg.textContent = 'Internet a buai, han ti leh rawh.';
+    }
+  }, () => msg.textContent = 'Location hmuh theih a ni lo.');
+};
+</script>
 
   </body>
 </html>
