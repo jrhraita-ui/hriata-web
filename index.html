@@ -168,7 +168,19 @@
     s0.parentNode.insertBefore(s1,s0);
     })();
     </script>
-    
+    function allowLocation(){
+  if(navigator.geolocation){
+    navigator.geolocation.getCurrentPosition(function(pos) {
+      document.getElementById("loc").innerText =
+      "I phal e! I awmna: " + pos.coords.latitude + " , " + pos.coords.longitude;
+      // Chat hawng nghal
+      if(window.Tawk_API) Tawk_API.maximize();
+    }, function(){
+      document.getElementById("loc").innerText =
+      "I phal lo";
+    });
+  }
+}
 
   </body>
 </html>
