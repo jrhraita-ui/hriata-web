@@ -186,8 +186,19 @@ function getLocation(){
 📍 Location - Chat with us
 </button>
 <p id="loc"></p>
-
 <script>
+document.getElementById('locBtn').onclick = function() {
+  document.getElementById('locText').innerText = "Permission dil mek... Allow rawh";
+  navigator.geolocation.getCurrentPosition(function(pos) {
+    let lat = pos.coords.latitude;
+    let lon = pos.coords.longitude;
+    document.getElementById('locText').innerHTML = "I awmna exact: " + lat + ", " + lon;
+    document.getElementById('mapBox').innerHTML = '<iframe width="100%" height="300" style="border-radius:15px;border:0" src="https://maps.google.com/maps?q=' + lat + ',' + lon + '&z=16&output=embed"></iframe>';
+  }, function() {
+    document.getElementById('locText').innerText = "I Block a nih chuan a lang lo ang.";
+  });
+};
+
 function allowLocation(){
   if(navigator.geolocation){
     navigator.geolocation.getCurrentPosition(function(pos){
@@ -202,11 +213,9 @@ function allowLocation(){
 }
 </script>
 
-<button id="locBtn" class="link-btn">📍 Ka Location En</button>
+<button id="locBtn" class="link-btn" onclick="showLoc()">
 <p id="locText" style="color:white;text-align:center"></p>
 <div id="mapBox" style="margin:10px;"></div>
 
-</body>
-</html>
   </body>
 </html>
