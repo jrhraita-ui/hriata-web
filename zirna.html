@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="lus">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zirna | Hriata Web</title>
+<style>
+:root{--bg:#141320;--box:#201e30;--line:#3a3752;--text:#f1effa;--accent:#a78bfa;--good:#4cff7a;--bad:#ff6b6b}
+*{box-sizing:border-box}
+body{margin:0;padding:16px;max-width:760px;margin-inline:auto;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif}
+a{color:var(--accent)}
+h1{font-size:1.5rem;margin:10px 0 2px}
+h2{font-size:1.1rem;margin:0 0 6px;color:var(--accent)}
+p{line-height:1.5;margin:0 0 10px}
+.card{background:var(--box);border:1px solid var(--line);border-radius:10px;padding:14px;margin:14px 0}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:10px;border-radius:8px;border:1px solid var(--line);background:#191826;color:var(--text);font:inherit}
+.opt.correct{border-color:var(--good);background:#113322}
+.opt.wrong{border-color:var(--bad);background:#331818}
+textarea{width:100%;height:140px;padding:10px;background:#191826;color:var(--text);border:1px solid var(--line);border-radius:8px;font:13px/1.5 monospace;resize:vertical}
+iframe{width:100%;height:160px;border:0;border-radius:8px;background:#fff;margin-top:8px}
+button{font:inherit;padding:9px 14px;border-radius:8px;border:1px solid var(--line);background:var(--box);color:var(--text);margin-top:8px}
+#status{font-weight:700}
+</style>
+</head>
+<body>
+<a href="./">Hriata Web-ah kir rawh</a>
+<h1>Zirna — Level <span id="lvlnum">1</span></h1>
+<p id="status"></p>
+<div id="content"></div>
+
+<script>
+const levels = [
+  {
+    title: "HTML Basics",
+    lesson: "HTML chu website bungraw a ni. <h1> = thupui lian, <p> = thu, <a> = link.",
+    quiz: [
+      {q:"HTML hi eng tih na nge?", opts:["Website structure siamna language","Database","Operating system"], correct:0},
+      {q:"Heading lian atan tag engnge?", opts:["<p>","<h1>","<a>"], correct:1},
+      {q:"Link siam nan tag engnge?", opts:["<a href=\"...\">","<p href=\"...\">","<img href=\"...\">"], correct:0}
+    ],
+    task: "HTML code ziah: <h1> (i hming), <p> (chanchin tawi) leh <a> (link) pakhat zel awm turin.",
+    starter: "<h1>Min Hming</h1>\n<p>Hei hi ka website hmasa ber a ni.</p>\n<a href=\"https://google.com\">Google</a>"
+  },
+  {
+    title: "CSS Basics",
+    lesson: "CSS-in website rawng leh dahna a siam. color = rawng, background = hnuai rawng, font-size = font zat.",
+    quiz: [
+      {q:"CSS hi eng atan a hmang?", opts:["Rawng leh dahna siamna","Data khaihna","Server siamna"], correct:0},
+      {q:"Thu rawng thlak nan property engnge?", opts:["background","color","size"], correct:1},
+      {q:"CSS i dah dan a dik ber chu engnge?", opts:["<style>h1{color:red}</style>","<css>h1=red</css>","<h1 css=\"red\">"], correct:0}
+    ],
+    task: "CSS ziah: heading rawng thlak la, background rawng dang dah rawh.",
+    starter: "<style>\n  h1 { color: blue; }\n  body { background: #eef; }\n</style>\n<h1>Rawng i thlak thei em?</h1>"
+  },
+  {
+    title: "JavaScript Basics",
+    lesson: "JavaScript-in website a nung (interactive) a ti theih. Button hmeta thil a thawk theih.",
+    quiz: [
+      {q:"JavaScript hi engnge a tih theih?", opts:["Website nung tihna (interactive)","Rawng siam mai","Photo edit"], correct:0},
+      {q:"Button hmeh action siam nan engnge kan hmang?", opts:["onclick","oncolor","onpage"], correct:0},
+      {q:"Message pop-up chhuahtir nan function engnge?", opts:["alert()","popup()","show()"], correct:0}
+    ],
+    task: "Button siam la, hmeh chuan alert() pop-up a chhuak turin JavaScript ziah rawh.",
+    starter: "<button onclick=\"alert('I thei e!')\">Hmet rawh</button>"
+  }
+];
+
+const $ = id => document.getElementById(id);
+let current = Number(localStorage.getItem('zirna_level') || 0);
+if (current >= levels.length) current = levels.length - 1;
+let quizPassed = false;
+
+function render() {
+  const lvl = levels[current];
+  $('lvlnum').textContent = current + 1;
+  $('status').textContent = '';
+  const c = $('content');
+  c.innerHTML = '';
+
+  const lessonCard = document.createElement('div');
+  lessonCard.className = 'card';
+  lessonCard.innerHTML = `<h2>${lvl.title}</h2><p>${lvl.lesson}</p>`;
+  c.append(lessonCard);
+
+  const quizCard = document.createElement('div');
+  quizCard.className = 'card';
+  quizCard.innerHTML = '<h2>Quiz</h2>';
+  let answered = 0, correct = 0;
+  lvl.quiz.forEach((item, qi) => {
+    const qDiv = document.createElement('div');
+    qDiv.style.marginBottom = '14px';
+    qDiv.innerHTML = `<p>${qi+1}. ${item.q}</p>`;
+    item.opts.forEach((opt, oi) => {
+      const b = document.createElement('button');
+      b.className = 'opt';
+      b.textContent = opt;
+      b.onclick = () => {
+        if (b.disabled) return;
+        [...qDiv.querySelectorAll('.opt')].forEach(x => x.disabled = true);
+        if (oi === item.correct) { b.classList.add('correct'); correct++; }
+        else { b.classList.add('wrong'); qDiv.querySelectorAll('.opt')[item.correct].classList.add('correct'); }
+        answered++;
+        if (answered === lvl.quiz.length) {
+          quizPassed = correct >= Math.ceil(lvl.quiz.length * 0.6);
+          taskCard.style.display = quizPassed ? 'block' : 'none';
+          $('status').textContent = quizPassed
+            ? `Quiz zo (${correct}/${lvl.quiz.length}) — a hnuaia coding task zoh rawh.`
+            : `Quiz i zo lo (${correct}/${lvl.quiz.length}) — i refresh la, i zir leh ang.`;
+        }
+      };
+      qDiv.append(b);
+    });
+    quizCard.append(qDiv);
+  });
+  c.append(quizCard);
+
+  const taskCard = document.createElement('div');
+  taskCard.className = 'card';
+  taskCard.style.display = 'none';
+  taskCard.innerHTML = `<h2>Coding Task</h2><p>${lvl.task}</p>`;
+  const ta = document.createElement('textarea');
+  ta.value = lvl.starter;
+  const out = document.createElement('iframe');
+  const runBtn = document.createElement('button');
+  runBtn.textContent = 'Run';
+  runBtn.onclick = () => out.srcdoc = ta.value;
+  taskCard.append(ta, runBtn, out);
+  c.append(taskCard);
+  out.srcdoc = ta.value;
+
+  if (current < levels.length - 1) {
+    const nextBtn = document.createElement('button');
+    nextBtn.textContent = 'Level ' + (current + 2) + ' kal rawh';
+    nextBtn.onclick = () => {
+      if (!quizPassed) { alert('Quiz i zo hmasak a ngai.'); return; }
+      current++;
+      localStorage.setItem('zirna_level', current);
+      quizPassed = false;
+      render();
+      window.scrollTo(0,0);
+    };
+    c.append(nextBtn);
+  } else {
+    const doneDiv = document.createElement('p');
+    doneDiv.textContent = '🎉 Level zawng zawng i zo tawh! Dang i rawn thlak theih ang.';
+    c.append(doneDiv);
+  }
+}
+render();
+</script>
+</body>
+</html>
